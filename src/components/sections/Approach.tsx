@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
+import approachTunnel from "../../../public/images/approach-tunnel.webp";
 import { steps, type StepState } from "@/content/site";
 
 const nodeClass: Record<StepState, string> = {
@@ -17,7 +18,7 @@ export function Approach() {
         aria-hidden="true"
         className="absolute left-[-40%] top-0 h-[420px] w-[180%] opacity-40 [mask-image:linear-gradient(180deg,#000,transparent)] md:inset-0 md:h-auto md:w-auto md:opacity-55 md:[mask-image:none]"
       >
-        <Image src="/images/approach-tunnel.webp" alt="" fill sizes="(min-width: 768px) 100vw, 180vw" className="object-cover" />
+        <Image src={approachTunnel} alt="" fill sizes="(min-width: 768px) 100vw, 180vw" className="object-cover" />
       </div>
       <div
         aria-hidden="true"
