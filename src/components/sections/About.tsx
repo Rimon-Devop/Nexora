@@ -1,4 +1,5 @@
 import Image from "next/image";
+import aboutPanels from "../../../public/images/about-panels.webp";
 import { principles } from "@/content/site";
 
 /**
@@ -23,7 +24,7 @@ export function About() {
         {/* Overscan leaves room for the ±60 px parallax added in step 3 */}
         <div className="absolute inset-x-0 top-0 h-full md:-top-[9%] md:h-[118%]">
           <Image
-            src="/images/about-panels.webp"
+            src={aboutPanels}
             alt=""
             fill
             sizes="(min-width: 1440px) 380px, (min-width: 768px) 30vw, 100vw"

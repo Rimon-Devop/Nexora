@@ -1,4 +1,5 @@
 import Image from "next/image";
+import heroSculpture from "../../../public/images/hero-sculpture.webp";
 
 /**
  * The hero still (public/images/hero-sculpture.webp) with its violet glow.
@@ -28,10 +29,8 @@ export function SculptureStill({ className = "", glow = "hero", sizes, eager = f
         }}
       />
       <Image
-        src="/images/hero-sculpture.webp"
+        src={heroSculpture}
         alt=""
-        width={900}
-        height={900}
         sizes={sizes}
         loading={eager ? "eager" : "lazy"}
         className="nx-sculpture-mask relative size-full object-cover"
