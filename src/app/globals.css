@@ -1,0 +1,273 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Brand tokens (docs/NEXORA-SPEC.md §1). Plain CSS variables so the
+   motion and 3D layers can read them too; Tailwind maps onto them.
+   ------------------------------------------------------------------ */
+:root {
+  --nx-bg: #0a0a0f;
+  --nx-surface: #15151f;
+  --nx-accent: #8765ff;
+  --nx-text: #f5f3ff;
+  --nx-text-2: #c9c4dc;
+  --nx-text-3: #a7a3bd;
+  --nx-text-4: #8c87a6;
+  --nx-lavender: #b9a6ff;
+  --nx-border: #2a2840;
+  --nx-hairline: #1f1e2e;
+
+  /* Supporting values used by the design references */
+  --nx-accent-hover: #9a7dff;
+  --nx-media-edge: #23223a; /* media/preview borders, path track */
+  --nx-underline: #3a3757; /* link underlines, inactive progress */
+  --nx-outline-word: #2e2b48; /* outlined footer wordmark */
+
+  /* Layout: page margin and gutter per breakpoint (spec §1 Layout) */
+  --nx-margin: 20px;
+  --nx-gutter: 16px;
+  --nx-max: 1440px;
+
+  /* Motion tokens (spec §6), used from step 2 on */
+  --nx-ease-enter: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --nx-ease-exit: cubic-bezier(0.4, 0, 0.2, 1);
+  --nx-ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
+  --nx-dur-xs: 150ms;
+  --nx-dur-s: 240ms;
+  --nx-dur-m: 400ms;
+  --nx-dur-l: 650ms;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --nx-margin: 32px;
+    --nx-gutter: 20px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --nx-margin: 48px;
+    --nx-gutter: 24px;
+  }
+}
+@media (min-width: 1280px) {
+  :root {
+    --nx-margin: 64px;
+  }
+}
+@media (min-width: 1440px) {
+  :root {
+    --nx-margin: 80px;
+  }
+}
+
+@theme inline {
+  --color-nx-bg: var(--nx-bg);
+  --color-nx-surface: var(--nx-surface);
+  --color-nx-accent: var(--nx-accent);
+  --color-nx-accent-hover: var(--nx-accent-hover);
+  --color-nx-text: var(--nx-text);
+  --color-nx-text-2: var(--nx-text-2);
+  --color-nx-text-3: var(--nx-text-3);
+  --color-nx-text-4: var(--nx-text-4);
+  --color-nx-lavender: var(--nx-lavender);
+  --color-nx-border: var(--nx-border);
+  --color-nx-hairline: var(--nx-hairline);
+  --color-nx-media-edge: var(--nx-media-edge);
+  --color-nx-underline: var(--nx-underline);
+
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --spacing-margin: var(--nx-margin);
+  --spacing-gutter: var(--nx-gutter);
+}
+
+@theme {
+  --breakpoint-wide: 90rem; /* 1440 */
+
+  --radius-feature: 28px;
+  --radius-preview: 24px;
+  --radius-row: 14px;
+}
+
+/* ------------------------------------------------------------------
+   Type scale (spec §1 Typography). Desktop / mobile values, with the
+   768 and 1280 stops from the responsive table (§7).
+   ------------------------------------------------------------------ */
+@utility type-label {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  @media (min-width: 768px) {
+    font-size: 13px;
+  }
+}
+
+@utility type-h1 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  /* 42 at 390 → 64 at 768 */
+  font-size: clamp(42px, calc(5.82vw + 19.3px), 64px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  @media (min-width: 768px) {
+    /* 64 from 768, rising from 1024 to 84 at 1280 so the headline clears the sculpture column */
+    font-size: clamp(64px, calc(7.8125vw - 16px), 84px);
+  }
+  @media (min-width: 1440px) {
+    /* 84 at 1440 → 96 at 1680+ */
+    font-size: clamp(84px, calc(5vw + 12px), 96px);
+  }
+}
+
+@utility type-h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 34px;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  @media (min-width: 768px) {
+    font-size: clamp(34px, 4.4vw, 64px);
+    line-height: 1;
+  }
+}
+
+@utility type-statement {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  @media (min-width: 768px) {
+    font-size: clamp(28px, 3.4vw, 50px);
+    line-height: 1.16;
+    letter-spacing: -0.025em;
+  }
+}
+
+@utility type-lead {
+  font-size: 17px;
+  line-height: 1.55;
+  @media (min-width: 768px) {
+    font-size: 19px;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
+@layer base {
+  html {
+    background: var(--nx-bg);
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--nx-bg);
+    color: var(--nx-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    /* clip, not hidden: keeps position: sticky working (services stage, mobile pill) */
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  @media (min-width: 768px) {
+    body {
+      font-size: 17px;
+    }
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Anchored sections clear the header (spec §6 Scroll) */
+  [id] {
+    scroll-margin-top: 96px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--nx-accent);
+    outline-offset: 4px;
+  }
+
+  ::selection {
+    background: rgba(135, 101, 255, 0.35);
+    color: var(--nx-text);
+  }
+}
+
+@layer components {
+  .nx-container {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--nx-max);
+    margin-inline: auto;
+    padding-inline: var(--nx-margin);
+  }
+
+  /* Primary action: violet light with dark text (spec §1 contrast note) */
+  .nx-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border-radius: 999px;
+    background: var(--nx-accent);
+    color: var(--nx-bg);
+    font-family: var(--font-display);
+    font-weight: 600;
+    transition:
+      background-color var(--nx-dur-s) var(--nx-ease-enter),
+      box-shadow var(--nx-dur-s) var(--nx-ease-enter);
+  }
+  .nx-btn-primary:hover {
+    background: var(--nx-accent-hover);
+    color: var(--nx-bg);
+    box-shadow:
+      0 0 0 6px rgba(135, 101, 255, 0.18),
+      0 12px 40px rgba(135, 101, 255, 0.35);
+  }
+
+  /* Text links that sit on the ground */
+  .nx-link {
+    transition: color var(--nx-dur-s) var(--nx-ease-enter);
+  }
+  .nx-link:hover {
+    color: var(--nx-lavender);
+  }
+
+  /* Masked hero still: the sculpture image fades out at its edge */
+  .nx-sculpture-mask {
+    -webkit-mask-image: radial-gradient(circle, #000 52%, transparent 70%);
+    mask-image: radial-gradient(circle, #000 52%, transparent 70%);
+  }
+
+  /* Hide a horizontal scroller's bar while keeping it scrollable */
+  .nx-no-scrollbar {
+    scrollbar-width: none;
+  }
+  .nx-no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
