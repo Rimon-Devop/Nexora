@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NEXORA design system</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Space+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F5F3FF;text-decoration:none}
+</style>
+</helmet>
+<div style="width:1440px;box-sizing:border-box;padding:80px;background:#0A0A0F;color:#F5F3FF;font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.55;display:flex;flex-direction:column;gap:88px">
+
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:40px">
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:64px;line-height:1;letter-spacing:-.03em">Design system</h1>
+<p style="margin:0;max-width:520px;color:#A7A3BD">Midnight ground, one violet light source. Violet is light, not paint: it appears as glow, edges and the single primary action, never as large flat fills.</p>
+</div>
+
+<section>
+<h2 style="margin:0 0 28px;font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:28px">Color</h2>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px">
+<div><div style="height:140px;border-radius:18px;background:#0A0A0F;border:1px solid #2A2840"></div><p style="margin:14px 0 0;font-family:'Space Grotesk',sans-serif;font-size:18px">Background</p><p style="margin:0;color:#A7A3BD">#0A0A0F · page ground</p></div>
+<div><div style="height:140px;border-radius:18px;background:#15151F;border:1px solid #2A2840"></div><p style="margin:14px 0 0;font-family:'Space Grotesk',sans-serif;font-size:18px">Surface</p><p style="margin:0;color:#A7A3BD">#15151F · media, menus, glass base</p></div>
+<div><div style="height:140px;border-radius:18px;background:#8765FF;box-shadow:0 0 40px rgba(135,101,255,.4)"></div><p style="margin:14px 0 0;font-family:'Space Grotesk',sans-serif;font-size:18px">Accent violet</p><p style="margin:0;color:#A7A3BD">#8765FF · 5.5:1 on ground; dark text on it</p></div>
+<div><div style="height:140px;border-radius:18px;background:#F5F3FF"></div><p style="margin:14px 0 0;font-family:'Space Grotesk',sans-serif;font-size:18px">Typography</p><p style="margin:0;color:#A7A3BD">#F5F3FF · 18.6:1 on ground</p></div>
+</div>
+<div style="margin-top:28px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px">
+<div><div style="height:56px;border-radius:12px;background:#B9A6FF"></div><p style="margin:10px 0 0">Lavender #B9A6FF</p><p style="margin:0;font-size:13px;color:#A7A3BD">Labels, glow core, active link</p></div>
+<div><div style="height:56px;border-radius:12px;background:#C9C4DC"></div><p style="margin:10px 0 0">Text 2 #C9C4DC</p><p style="margin:0;font-size:13px;color:#A7A3BD">Lead and body on media</p></div>
+<div><div style="height:56px;border-radius:12px;background:#A7A3BD"></div><p style="margin:10px 0 0">Text 3 #A7A3BD</p><p style="margin:0;font-size:13px;color:#A7A3BD">Supporting copy, 8:1</p></div>
+<div><div style="height:56px;border-radius:12px;background:#8C87A6"></div><p style="margin:10px 0 0">Text 4 #8C87A6</p><p style="margin:0;font-size:13px;color:#A7A3BD">Indexes, meta, 5.8:1 minimum</p></div>
+<div><div style="height:56px;border-radius:12px;background:#2A2840"></div><p style="margin:10px 0 0">Border #2A2840</p><p style="margin:0;font-size:13px;color:#A7A3BD">Controls and glass edges</p></div>
+<div><div style="height:56px;border-radius:12px;background:#1F1E2E"></div><p style="margin:10px 0 0">Hairline #1F1E2E</p><p style="margin:0;font-size:13px;color:#A7A3BD">Row and section rules</p></div>
+</div>
+</section>
+
+<section>
+<h2 style="margin:0 0 28px;font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:28px">Typography</h2>
+<div style="display:flex;flex-direction:column;border-top:1px solid #1F1E2E">
+<div style="display:grid;grid-template-columns:220px minmax(0,1fr) 260px;gap:24px;align-items:baseline;padding:22px 0;border-bottom:1px solid #1F1E2E"><span style="color:#A7A3BD">Display / H1</span><span style="font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:96px;line-height:.98;letter-spacing:-.035em">Move forward.</span><span style="font-size:13px;color:#A7A3BD">Space Grotesk 500 · 96/94 · −3.5% · mobile 42</span></div>
+<div style="display:grid;grid-template-columns:220px minmax(0,1fr) 260px;gap:24px;align-items:baseline;padding:22px 0;border-bottom:1px solid #1F1E2E"><span style="color:#A7A3BD">H2 section</span><span style="font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:64px;line-height:1;letter-spacing:-.03em">Selected work</span><span style="font-size:13px;color:#A7A3BD">Space Grotesk 500 · 64/64 · −3% · mobile 34</span></div>
+<div style="display:grid;grid-template-columns:220px minmax(0,1fr) 260px;gap:24px;align-items:baseline;padding:22px 0;border-bottom:1px solid #1F1E2E"><span style="color:#A7A3BD">Statement</span><span style="font-family:'Space Grotesk',sans-serif;font-size:50px;line-height:1.15;letter-spacing:-.025em">Where strategy meets craft.</span><span style="font-size:13px;color:#A7A3BD">Space Grotesk 400 · 50/58 · mobile 26</span></div>
+<div style="display:grid;grid-template-columns:220px minmax(0,1fr) 260px;gap:24px;align-items:baseline;padding:22px 0;border-bottom:1px solid #1F1E2E"><span style="color:#A7A3BD">H3 / project name</span><span style="font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:32px;letter-spacing:-.02em">Web development</span><span style="font-size:13px;color:#A7A3BD">Space Grotesk 500 · 32 (rows 46) · mobile 22</span></div>
+<div style="display:grid;grid-template-columns:220px minmax(0,1fr) 260px;gap:24px;align-items:baseline;padding:22px 0;border-bottom:1px solid #1F1E2E"><span style="color:#A7A3BD">Lead / body / small</span><span style="font-size:19px;color:#C9C4DC">Strategy, design and technology engineered to make an impact. <span style="font-size:17px">Body 17/27.</span> <span style="font-size:15px">Small 15/23.</span></span><span style="font-size:13px;color:#A7A3BD">Inter 400 · 19 / 17 / 15 · max 65ch</span></div>
+<div style="display:grid;grid-template-columns:220px minmax(0,1fr) 260px;gap:24px;align-items:baseline;padding:22px 0;border-bottom:1px solid #1F1E2E"><span style="color:#A7A3BD">Label</span><span style="font-family:'Space Grotesk',sans-serif;font-size:13px;letter-spacing:.18em;color:#B9A6FF">02 — SELECTED WORK</span><span style="font-size:13px;color:#A7A3BD">Space Grotesk 500 · 13 · +18% · nav and section IDs only</span></div>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px">
+<div>
+<h2 style="margin:0 0 24px;font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:28px">Spacing</h2>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:16px"><span style="width:4px;height:14px;background:#8765FF"></span><span style="color:#A7A3BD">4 · 8 · 12 — inside controls</span></div>
+<div style="display:flex;align-items:center;gap:16px"><span style="width:24px;height:14px;background:#8765FF"></span><span style="color:#A7A3BD">16 · 24 — gutters, gaps</span></div>
+<div style="display:flex;align-items:center;gap:16px"><span style="width:48px;height:14px;background:#8765FF"></span><span style="color:#A7A3BD">32 · 48 — block spacing</span></div>
+<div style="display:flex;align-items:center;gap:16px"><span style="width:80px;height:14px;background:#8765FF"></span><span style="color:#A7A3BD">64 · 80 — heading to content</span></div>
+<div style="display:flex;align-items:center;gap:16px"><span style="width:160px;height:14px;background:#8765FF"></span><span style="color:#A7A3BD">120 · 160 — between sections</span></div>
+</div>
+</div>
+<div>
+<h2 style="margin:0 0 24px;font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:28px">Grid</h2>
+<p style="margin:0 0 8px">1440 — 12 col · 24 gutter · 80 margin</p>
+<p style="margin:0 0 8px">1280 — 12 col · 24 gutter · 64 margin</p>
+<p style="margin:0 0 8px">768 — 8 col · 20 gutter · 32 margin</p>
+<p style="margin:0">375–430 — 4 col · 16 gutter · 20 margin</p>
+<p style="margin:16px 0 0;color:#A7A3BD">Content is left aligned. Only the final conversion section centers.</p>
+</div>
+<div>
+<h2 style="margin:0 0 24px;font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:28px">Radius &amp; effects</h2>
+<p style="margin:0 0 8px">999 — buttons, pills, menu</p>
+<p style="margin:0 0 8px">28 — feature media · 20–24 previews</p>
+<p style="margin:0 0 8px">14 — rows, slabs, accordions</p>
+<p style="margin:0 0 8px">Glass — #15151F at 60–85%, blur 14, 1px #2A2840</p>
+<p style="margin:0">Glow — 0 0 40px #8765FF; one glow per viewport</p>
+</div>
+</section>
+
+<section>
+<h2 style="margin:0 0 28px;font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:28px">Components</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+<div style="padding:28px;border-radius:20px;background:#15151F;border:1px solid #1F1E2E;display:flex;flex-direction:column;gap:18px">
+<p style="margin:0;color:#A7A3BD">Primary button · default / hover</p>
+<div style="display:flex;gap:16px;flex-wrap:wrap">
+<a href="#" style="display:inline-flex;align-items:center;gap:10px;padding:18px 26px;border-radius:999px;background:#8765FF;color:#0A0A0F;font-family:'Space Grotesk',sans-serif;font-weight:600">Start a project ↗</a>
+<a href="#" style="display:inline-flex;align-items:center;gap:10px;padding:18px 26px;border-radius:999px;background:#9A7DFF;color:#0A0A0F;font-family:'Space Grotesk',sans-serif;font-weight:600;box-shadow:0 0 0 6px rgba(135,101,255,.18),0 12px 40px rgba(135,101,255,.35)">Start a project ↗</a>
+</div>
+<p style="margin:0;font-size:13px;color:#A7A3BD">Height 56 (desktop 60). Hover lightens to #9A7DFF, adds halo; magnetic pull up to 8px.</p>
+</div>
+<div style="padding:28px;border-radius:20px;background:#15151F;border:1px solid #1F1E2E;display:flex;flex-direction:column;gap:18px">
+<p style="margin:0;color:#A7A3BD">Menu pill · closed / open</p>
+<div style="display:flex;gap:16px">
+<span style="display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',sans-serif;font-size:13px;letter-spacing:.14em;padding:12px 18px;border:1px solid #2A2840;border-radius:999px">MENU ☰</span>
+<span style="display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',sans-serif;font-size:13px;letter-spacing:.14em;padding:12px 18px;border:1px solid #8765FF;border-radius:999px;background:rgba(135,101,255,.12)">CLOSE ✕</span>
+</div>
+<p style="margin:0;font-size:13px;color:#A7A3BD">Min target 44×44. Label swaps with a 180ms vertical roll.</p>
+</div>
+<div style="padding:28px;border-radius:20px;background:#15151F;border:1px solid #1F1E2E;display:flex;flex-direction:column;gap:18px;align-items:flex-start">
+<p style="margin:0;color:#A7A3BD">Magnetic circle CTA</p>
+<span style="display:inline-flex;align-items:center;justify-content:center;width:120px;height:120px;border-radius:50%;background:#8765FF;color:#0A0A0F;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:12px;letter-spacing:.12em;text-align:center">START A<br>PROJECT ↗</span>
+<p style="margin:0;font-size:13px;color:#A7A3BD">200px desktop, final section only. Becomes a full-width pill under 768.</p>
+</div>
+<div style="padding:28px;border-radius:20px;background:#15151F;border:1px solid #1F1E2E;display:flex;flex-direction:column;gap:12px">
+<p style="margin:0 0 6px;color:#A7A3BD">Project row · rest / hover</p>
+<div style="display:flex;gap:16px;align-items:center;padding:14px;border-bottom:1px solid #1F1E2E"><span style="font-size:13px;color:#8C87A6">02</span><span style="font-family:'Space Grotesk',sans-serif;font-size:28px;color:#8C87A6;letter-spacing:-.02em">Atlas Freight</span></div>
+<div style="display:flex;gap:16px;align-items:center;padding:14px;border-radius:12px;background:#0A0A0F"><span style="font-size:13px;color:#B9A6FF">02</span><span style="font-family:'Space Grotesk',sans-serif;font-size:28px;letter-spacing:-.02em">Atlas Freight</span><span style="margin-left:auto">↗</span></div>
+</div>
+<div style="padding:28px;border-radius:20px;background:#15151F;border:1px solid #1F1E2E;display:flex;flex-direction:column;gap:16px">
+<p style="margin:0;color:#A7A3BD">Process node · done / current / upcoming</p>
+<div style="display:flex;gap:28px;align-items:center">
+<span style="width:24px;height:24px;border-radius:50%;background:#8765FF;box-shadow:0 0 0 6px rgba(135,101,255,.2)"></span>
+<span style="width:24px;height:24px;border-radius:50%;background:#F5F3FF;box-shadow:0 0 24px 6px #8765FF"></span>
+<span style="width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1px solid #3A3757"></span>
+</div>
+<p style="margin:0;font-size:13px;color:#A7A3BD">"Current" is driven by scroll position, not by time.</p>
+</div>
+<div style="padding:28px;border-radius:20px;background:#15151F;border:1px solid #1F1E2E;display:flex;flex-direction:column;gap:16px">
+<p style="margin:0;color:#A7A3BD">Slab glyphs · one per discipline</p>
+<div style="display:flex;gap:28px;align-items:center;height:60px">
+<span style="width:30px;height:42px;border-radius:8px;border:1px solid #8765FF;background:rgba(135,101,255,.25);transform:skewY(-14deg)"></span>
+<span style="width:30px;height:42px;border-radius:8px;border:1px solid #B9A6FF;transform:skewY(14deg)"></span>
+<span style="width:44px;height:24px;border-radius:8px;border:1px solid #8765FF;transform:skewX(-28deg)"></span>
+<span style="width:12px;height:46px;border-radius:5px;border:1px solid #F5F3FF;transform:rotate(18deg)"></span>
+</div>
+<p style="margin:0;font-size:13px;color:#A7A3BD">Web · UI/UX · 3D &amp; motion · AI. Flattened views of the hero's four slabs.</p>
+</div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2450}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
