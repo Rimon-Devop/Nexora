@@ -14,7 +14,7 @@ export function SiteFooter() {
           <nav id="site-nav" aria-label="Footer navigation" className="flex flex-col gap-2 md:gap-2.5">
             <p className={colTitle}>Navigation</p>
             {navLinks.map((l) => (
-              <a key={l.href} href={l.href} className="nx-link self-start">
+              <a key={l.href} href={l.href} className="nx-underline self-start">
                 {l.label}
               </a>
             ))}
@@ -22,7 +22,7 @@ export function SiteFooter() {
           <div className="hidden flex-col gap-2.5 md:flex">
             <p className={colTitle}>Services</p>
             {services.map((s) => (
-              <a key={s.kind} href="#services" className="nx-link self-start">
+              <a key={s.kind} href="#services" className="nx-underline self-start">
                 {s.title}
               </a>
             ))}
@@ -30,7 +30,7 @@ export function SiteFooter() {
           <div className="flex flex-col gap-2 md:gap-2.5">
             <p className={colTitle}>Social</p>
             {site.social.map((s) => (
-              <a key={s.label} href={s.href} className="nx-link self-start">
+              <a key={s.label} href={s.href} className="nx-underline self-start">
                 {s.label}
               </a>
             ))}
@@ -48,7 +48,7 @@ export function SiteFooter() {
         <div className="mt-6 flex flex-wrap justify-between gap-x-4 gap-y-2 border-t border-nx-hairline py-5 text-[13px] text-nx-text-4 md:mt-0 md:py-7">
           <span>© 2026 Nexora. All rights reserved.</span>
           <span>Privacy / Imprint</span>
-          <a href="#top" className="nx-link text-nx-text-3">
+          <a href="#top" className="nx-underline text-nx-text-3">
             Back to top ↑
           </a>
         </div>

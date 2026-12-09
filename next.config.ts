@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   ...(githubPages && { output: "export", basePath: "/Nexora", trailingSlash: true }),
+  env: { NEXT_PUBLIC_BASE_PATH: githubPages ? "/Nexora" : "" },
   images: {
     unoptimized: githubPages,
     formats: ["image/avif", "image/webp"],
