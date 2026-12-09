@@ -195,6 +195,12 @@
     scroll-margin-top: 96px;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--nx-accent);
     outline-offset: 4px;
@@ -258,6 +264,209 @@
   }
   .nx-no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Header (spec §6 Menu)
+   ------------------------------------------------------------------ */
+.nx-header[data-hidden="true"] {
+  transform: translateY(-100%);
+}
+.nx-header[data-glass="true"] {
+  background: rgba(21, 21, 31, 0.72);
+  border-color: var(--nx-hairline);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.nx-header > div {
+  transition: padding var(--nx-dur-m) var(--nx-ease-enter);
+}
+@media (min-width: 768px) {
+  .nx-header[data-glass="true"] > div {
+    padding-block: 16px;
+  }
+}
+
+/* Hover underline grows from the left, 240 ms (spec §6 Hover) */
+.nx-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition:
+    background-size var(--nx-dur-s) var(--nx-ease-enter),
+    color var(--nx-dur-s) var(--nx-ease-enter);
+}
+.nx-underline:hover,
+.nx-underline:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* ------------------------------------------------------------------
+   Hero assembly, DOM side (spec §3 table): H1 four masked lines,
+   700 ms each, 90 ms stagger from 600 ms; copy 1400; buttons 1550.
+   CSS so the headline (LCP) never waits for JavaScript. Once per session.
+   ------------------------------------------------------------------ */
+.nx-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.04em;
+}
+.nx-line > span {
+  display: block;
+  white-space: nowrap;
+}
+html.js:not(.nx-seen):not([data-tier="still"]) .nx-line > span {
+  animation: nxRise 0.7s var(--nx-ease-enter) both;
+  animation-delay: calc(600ms + var(--i, 0) * 90ms);
+}
+html.js:not(.nx-seen):not([data-tier="still"]) [data-intro] {
+  animation: nxFade 0.4s var(--nx-ease-enter) both;
+  animation-delay: var(--d, 0ms);
+}
+html.js:not(.nx-seen):not([data-tier="still"]) [data-intro-still] {
+  animation: nxEmerge 1.8s var(--nx-ease-emphasis) 0.2s both;
+}
+html.js:not(.nx-seen):not([data-tier="still"]) [data-intro-glow] {
+  animation: nxIgnite 1.2s ease-out both;
+}
+/* Light tier: the still floats and the glow breathes (CSS float/glow) */
+html[data-tier="light"] [data-float] {
+  animation: nxFloat 8s ease-in-out 2s infinite;
+}
+html[data-tier="light"] [data-breathe] {
+  animation: nxBreathe 6s ease-in-out 1.4s infinite;
+}
+@keyframes nxRise {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes nxFade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes nxEmerge {
+  from {
+    opacity: 0;
+    transform: scale(0.82) rotate(-8deg);
+    filter: brightness(0);
+  }
+}
+@keyframes nxIgnite {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes nxFloat {
+  50% {
+    transform: translateY(-14px) rotate(2deg);
+  }
+}
+@keyframes nxBreathe {
+  50% {
+    opacity: 0.65;
+    transform: scale(1.08);
+  }
+}
+
+/* ------------------------------------------------------------------
+   DOM ⇄ WebGL hand-off. html[data-scene] is set by the scene loader:
+   live → the canvas draws the sculpture and service objects.
+   ------------------------------------------------------------------ */
+[data-hero-still],
+[data-cta-still],
+[data-svc-art] {
+  transition: opacity var(--nx-dur-m) var(--nx-ease-enter);
+}
+[data-svc-art] {
+  transition-duration: var(--nx-dur-xs);
+}
+html[data-scene="live"] [data-hero-still],
+html[data-scene="live"] [data-cta-still] {
+  opacity: 0;
+}
+html[data-scene="live"]:not([data-landed]) [data-svc-art] {
+  opacity: 0;
+}
+
+.nx-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--nx-dur-m) var(--nx-ease-enter);
+}
+html[data-scene="live"] .nx-canvas {
+  opacity: 1;
+}
+/* Page content sits above the fixed canvas */
+.nx-page {
+  position: relative;
+  z-index: 1;
+}
+
+/* Scroll reveals: hidden only once the motion layer has taken over */
+html[data-motion="on"] [data-reveal]:not([data-revealed]) {
+  opacity: 0;
+}
+
+/* Approach nodes (spec System: done / current / upcoming) */
+[data-step] [data-node] {
+  transition:
+    background-color var(--nx-dur-m) var(--nx-ease-enter),
+    box-shadow var(--nx-dur-m) var(--nx-ease-enter),
+    border-color var(--nx-dur-m) var(--nx-ease-enter);
+}
+[data-step] {
+  transition: opacity var(--nx-dur-m) var(--nx-ease-enter);
+}
+[data-seg] {
+  transition: border-color var(--nx-dur-m) var(--nx-ease-enter);
+}
+
+/* Step states: done / current / upcoming */
+.nx-step [data-node] {
+  background: var(--nx-accent);
+}
+.nx-step [data-num] {
+  color: var(--nx-text-4);
+  transition: color var(--nx-dur-m) var(--nx-ease-enter);
+}
+.nx-step [data-text] {
+  color: var(--nx-text-3);
+  transition: color var(--nx-dur-m) var(--nx-ease-enter);
+}
+.nx-step[data-state="current"] [data-node] {
+  background: var(--nx-text);
+  box-shadow: 0 0 18px 4px var(--nx-accent);
+}
+.nx-step[data-state="current"] [data-num] {
+  color: var(--nx-lavender);
+}
+.nx-step[data-state="current"] [data-text] {
+  color: var(--nx-text-2);
+}
+.nx-step[data-state="upcoming"] [data-node] {
+  background: var(--nx-bg);
+  border: 1px solid var(--nx-underline);
+}
+@media (min-width: 768px) {
+  .nx-step[data-state="done"] [data-node] {
+    box-shadow: 0 0 0 6px rgba(135, 101, 255, 0.18);
+  }
+  .nx-step[data-state="current"] [data-node] {
+    box-shadow: 0 0 24px 6px var(--nx-accent);
+  }
+  .nx-step[data-state="current"] [data-current-label] {
+    display: inline;
+  }
+  .nx-step[data-state="upcoming"] {
+    opacity: 0.55;
   }
 }
 

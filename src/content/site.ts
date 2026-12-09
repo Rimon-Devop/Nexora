@@ -45,6 +45,8 @@ export type Project = {
   capability: string;
   /** Short capability line used on the Orbit feature tile. */
   featureMeta?: string;
+  /** Visual identity (spec §2 table). */
+  identity: { palette: { name: string; hex: string }[]; motif: string };
 };
 
 export const projects: Project[] = [
@@ -56,6 +58,7 @@ export const projects: Project[] = [
     line: "Money that explains itself.",
     capability: "Shows: product design, mobile app, data storytelling",
     featureMeta: "Orbit · Concept project · Product design and mobile app",
+    identity: { palette: [{ name: "Navy", hex: "#0B1026" }, { name: "Mint", hex: "#7FE3C4" }], motif: "Orbit rings" },
   },
   {
     kind: "lumen",
@@ -64,6 +67,7 @@ export const projects: Project[] = [
     tag: "Concept project · Patient platform",
     line: "Booking care in three taps, not thirty.",
     capability: "Shows: UX research, service design, accessibility",
+    identity: { palette: [{ name: "Cream", hex: "#FBF4EC" }, { name: "Coral", hex: "#FF8A6B" }], motif: "Editorial serif" },
   },
   {
     kind: "atlas",
@@ -72,6 +76,7 @@ export const projects: Project[] = [
     tag: "Concept project · Logistics dashboard",
     line: "Every shipment, live, on one screen.",
     capability: "Shows: data platforms, web development, real-time UI",
+    identity: { palette: [{ name: "Charcoal", hex: "#111418" }, { name: "Amber", hex: "#F5B83D" }], motif: "Data grid" },
   },
   {
     kind: "mono",
@@ -80,6 +85,7 @@ export const projects: Project[] = [
     tag: "Concept project · 3D product launch",
     line: "A headphone you can turn in your hand.",
     capability: "Shows: 3D, WebGL, motion and launch campaigns",
+    identity: { palette: [{ name: "Black", hex: "#050505" }, { name: "Chrome", hex: "#CFCFCF" }, { name: "White", hex: "#FFFFFF" }], motif: "MONO/01" },
   },
   {
     kind: "field",
@@ -88,6 +94,7 @@ export const projects: Project[] = [
     tag: "Concept project · Editorial platform",
     line: "Long reads your audience can question.",
     capability: "Shows: AI search and assistants, editorial design",
+    identity: { palette: [{ name: "Ivory", hex: "#EEE8DC" }, { name: "Ink", hex: "#1C1A17" }, { name: "Forest", hex: "#2F5D50" }], motif: "Editorial serif" },
   },
 ];
 

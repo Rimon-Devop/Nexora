@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { TIER_SCRIPT } from "@/lib/tier";
 import "./globals.css";
 
 /*
@@ -41,7 +42,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`}>
+    <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Sets html[data-tier] and .js before first paint (see src/lib/tier.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: TIER_SCRIPT }} />
+      </head>
       <body>
         <a
           href="#main"
