@@ -16,7 +16,7 @@ export default function HomePage() {
       <SceneLoader />
       <div className="nx-page">
         <SiteHeader />
-        <main id="main">
+        <main id="main" className="overflow-x-clip">
           <Hero />
           <div className="relative">
             <SelectedWork />

@@ -48,7 +48,7 @@ export function Hero() {
           </MagneticLink>
           <a
             href="#work"
-            className="flex h-[52px] items-center justify-center rounded-full border border-nx-border font-display text-[15px] transition-colors duration-200 hover:border-nx-accent hover:text-nx-lavender active:scale-[.98] md:h-auto md:rounded-none md:border-0 md:border-b md:border-nx-underline md:pb-1 md:text-[16px] md:hover:border-nx-lavender"
+            className="nx-tap flex h-[52px] items-center justify-center rounded-full border border-nx-border font-display text-[15px] transition-colors duration-200 hover:border-nx-accent hover:text-nx-lavender active:scale-[.98] md:h-auto md:rounded-none md:border-0 md:border-b md:border-nx-underline md:pb-1 md:text-[16px] md:hover:border-nx-lavender"
           >
             See selected work
           </a>

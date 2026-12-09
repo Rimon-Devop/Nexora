@@ -480,3 +480,23 @@ html[data-motion="on"] [data-reveal]:not([data-revealed]) {
     scroll-behavior: auto !important;
   }
 }
+
+/* Touch: inline text links keep their look but get a ≥44px hit area (spec §8). */
+@media (pointer: coarse) {
+  .nx-link,
+  .nx-underline,
+  .nx-tap {
+    position: relative;
+  }
+  .nx-link::before,
+  .nx-underline::before,
+  .nx-tap::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
