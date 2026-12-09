@@ -2,7 +2,7 @@
 
 import { Canvas, useThree } from "@react-three/fiber";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { ACESFilmicToneMapping, SRGBColorSpace } from "three";
+import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace } from "three";
 import { gsap } from "@/lib/gsap";
 import { SCULPTURE_MODEL_URL } from "@/lib/flags";
 import { sceneState } from "@/lib/sceneState";
@@ -52,14 +52,19 @@ export default function SceneRoot({ onFail }: { onFail: () => void }) {
       className="nx-canvas"
       aria-hidden="true"
       frameloop="demand"
+      shadows={{ type: PCFShadowMap }}
       dpr={[1, 1.5]}
       camera={{ fov: 30, position: [0, 0.1, 6.4], near: 0.1, far: 30 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       onCreated={({ gl, camera }) => {
-        gl.toneMapping = ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1;
+        // Neutral keeps the brand violets true while rolling off highlights like a camera.
+        gl.toneMapping = NeutralToneMapping;
+        gl.toneMappingExposure = 1.05;
         gl.outputColorSpace = SRGBColorSpace;
-        gl.setClearColor(0x000000, 0);
+        // Opaque clear in the page colour (--nx-bg). With a transparent clear,
+        // three fills the glass's transmission buffer with 50% white and the
+        // shell reads as frosted grey instead of clear glass.
+        gl.setClearColor(0x0a0a0f, 1);
         camera.lookAt(0, 0, 0);
       }}
       style={{ position: "fixed" }}
