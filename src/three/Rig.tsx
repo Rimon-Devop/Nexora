@@ -3,15 +3,22 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
+  CircleGeometry,
   Color,
   DirectionalLight,
+  Euler,
   Fog,
   Group,
   Material,
   MathUtils,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
   PointLight,
+  Quaternion,
+  SpotLight,
   PointsMaterial,
   ShaderMaterial,
   SpriteMaterial,
@@ -22,7 +29,7 @@ import type { ServiceKind } from "@/content/site";
 import { gsap } from "@/lib/gsap";
 import { sceneState, setSceneStatus } from "@/lib/sceneState";
 import { buildEnvironment } from "./environment";
-import { shellMaterialLow } from "./materials";
+import { radialTexture, shellMaterialLow } from "./materials";
 import { SERVICE_ORDER, type SculptureParts } from "./parts";
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -43,6 +50,72 @@ const WORLD_H = 2 * CAM_Z * Math.tan(MathUtils.degToRad(FOV / 2));
 type ObjState = { obj: Object3D; mats: { m: Material; base: number }[]; spin: number };
 
 /**
+ * Fade a material without dropping it from the transmission pass: it stays
+ * opaque at full opacity (so the glass refracts it) and only turns
+ * transparent while it fades. Each variant compiles once.
+ */
+function fade(m: Material, o: number) {
+  const t = o < 0.999;
+  if (m.transparent !== t) {
+    m.transparent = t;
+    m.needsUpdate = true;
+  }
+  if ("uniforms" in m && (m as ShaderMaterial).uniforms.uOpacity) (m as ShaderMaterial).uniforms.uOpacity.value = o;
+  else m.opacity = o;
+}
+
+/** Studio staging that travels with the sculpture: key light, floor, contact shadow. */
+function buildStage() {
+  const stage = new Group();
+  const key = new SpotLight(new Color("#F6F3FF"), 60, 0, 0.55, 0.85, 2);
+  key.position.set(-2.2, 4.2, 3.2);
+  key.target.position.set(0, -0.3, 0);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.02;
+  key.shadow.camera.near = 1;
+  key.shadow.camera.far = 14;
+  stage.add(key, key.target);
+
+  const floorMat = new MeshStandardMaterial({
+    color: new Color("#16121F"),
+    roughness: 0.55,
+    metalness: 0.15,
+    transparent: true,
+    depthWrite: false,
+    alphaMap: radialTexture([[0, "#fff"], [0.45, "#999"], [1, "#000"]]),
+  });
+  const floor = new Mesh(new CircleGeometry(2.5, 64), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -1.32;
+  floor.receiveShadow = true;
+  stage.add(floor);
+
+  const blobMat = new MeshBasicMaterial({
+    map: radialTexture([[0, "rgba(0,0,0,0.9)"], [0.4, "rgba(0,0,0,0.45)"], [1, "rgba(0,0,0,0)"]]),
+    transparent: true,
+    depthWrite: false,
+  });
+  const blob = new Mesh(new PlaneGeometry(2.6, 2.6), blobMat);
+  blob.rotation.x = -Math.PI / 2;
+  blob.position.y = -1.31;
+  stage.add(blob);
+
+  const dispose = () => {
+    [floor, blob].forEach((m) => {
+      m.geometry.dispose();
+      const mat = m.material as MeshStandardMaterial | MeshBasicMaterial;
+      (mat as MeshStandardMaterial).alphaMap?.dispose();
+      mat.map?.dispose();
+      mat.dispose();
+    });
+    key.dispose();
+  };
+  return { stage, key, floorMat, blob, blobMat, dispose };
+}
+
+/**
  * Drives the sculpture through spec §3 (assembly, idle, pointer), §4
  * (Sequence 1, phases 1–7) and §5 (Sequence 2) from sceneState, which the
  * scroll timelines write. Content above the canvas never waits for it.
@@ -56,14 +129,24 @@ export function Rig({
   noDegrade: boolean;
   onFail: () => void;
 }) {
-  const { gl, scene, setDpr } = useThree();
+  const { gl, scene, camera, setDpr } = useThree();
+  const studio = useMemo(() => buildStage(), []);
+  const cam = useRef({ yaw: 0, pitch: 0, baseQ: new Quaternion(), basePos: new Vector3(0, 0.1, CAM_Z) });
+  const orbitQ = useMemo(() => new Quaternion(), []);
+  const orbitE = useMemo(() => new Euler(0, 0, 0, "YXZ"), []);
   const body = useMemo(() => new Group(), []);
   const objGroup = useMemo(() => new Group(), []);
   const light = useMemo(() => new PointLight(new Color("#8765FF"), 2.4, 6, 2), []);
+  // Scene-wide key (soft, from above left) and an ice-blue rim from behind right,
+  // so the service objects stay modelled wherever they travel on the page.
   const rim = useMemo(() => {
-    const d = new DirectionalLight(new Color("#F5F3FF"), 0.6);
-    d.position.set(-3, 2, -4);
-    return d;
+    const g = new Group();
+    const key = new DirectionalLight(new Color("#F3F0FF"), 2.2);
+    key.position.set(-4, 6, 5);
+    const back = new DirectionalLight(new Color("#9FD4FF"), 1.6);
+    back.position.set(4, 2, -4);
+    g.add(key, back);
+    return g;
   }, []);
 
   const t0 = useRef<number | null>(null);
@@ -81,10 +164,7 @@ export function Rig({
       obj.traverse((o) => {
         const m = (o as Mesh).material as Material | Material[] | undefined;
         (Array.isArray(m) ? m : m ? [m] : []).forEach((mm) => {
-          if (!mats.some((x) => x.m === mm)) {
-            mm.transparent = true;
-            mats.push({ m: mm, base: mm.opacity });
-          }
+          if (!mats.some((x) => x.m === mm)) mats.push({ m: mm, base: mm.opacity });
         });
       });
       out[k] = { obj, mats, spin: (i % 2 ? -1 : 1) * (0.18 + i * 0.03) };
@@ -98,10 +178,19 @@ export function Rig({
     parts.ribbons.forEach((m) => body.add(m));
     body.add(parts.core, parts.halo, light);
     SERVICE_ORDER.forEach((k) => objGroup.add(parts.objects[k]));
-    scene.add(body, objGroup, parts.dust, rim);
-    scene.fog = new Fog(new Color("#0A0A0F"), 6, 11);
+    // Ribbons and objects cast real shadows from the key light (either sculpture source).
+    [...parts.ribbons, ...SERVICE_ORDER.map((k) => parts.objects[k])].forEach((o) =>
+      o.traverse((m) => {
+        if ((m as Mesh).isMesh) m.castShadow = true;
+      }),
+    );
+    scene.add(body, objGroup, parts.dust, rim, studio.stage);
+    scene.fog = new Fog(new Color("#0A0A0F"), 9, 16);
     const env = buildEnvironment(gl);
     scene.environment = env;
+    scene.environmentIntensity = 1;
+    cam.current.basePos.copy(camera.position);
+    cam.current.baseQ.copy(camera.quaternion);
     skipAssembly.current = window.scrollY > 40 || document.documentElement.classList.contains("nx-seen");
     const measure = () => {
       const slot = document.querySelector<HTMLElement>("[data-hero-slot]");
@@ -117,11 +206,12 @@ export function Rig({
     window.addEventListener("resize", measure);
     return () => {
       window.removeEventListener("resize", measure);
-      scene.remove(body, objGroup, parts.dust, rim);
+      scene.remove(body, objGroup, parts.dust, rim, studio.stage);
+      studio.dispose();
       env.dispose();
       delete document.documentElement.dataset.landed;
     };
-  }, [parts, body, objGroup, light, rim, scene, gl]);
+  }, [parts, body, objGroup, light, rim, scene, gl, camera, studio]);
 
   const v = useMemo(() => new Vector3(), []);
   const w = useMemo(() => new Vector3(), []);
@@ -187,7 +277,34 @@ export function Rig({
     const lagDamp = 1 - Math.exp(-4 * Math.max(0, delta - 0.12 * delta)); // ribbons trail slightly
     tilt.current.rx += (tilt.current.x - tilt.current.rx) * lagDamp * 0.7;
     tilt.current.ry += (tilt.current.y - tilt.current.ry) * lagDamp * 0.7;
-    body.rotation.set(MathUtils.degToRad(7) + tilt.current.x, time * 0.05 + tilt.current.y + (ctaMode ? 0 : p4 * 0.4), 0);
+    body.rotation.set(MathUtils.degToRad(7) + 0.03 * Math.sin(time * 0.37), time * 0.08 + (ctaMode ? 0 : p4 * 0.4), 0.02 * Math.sin(time * 0.29));
+    const float = Math.sin((time / 5.5) * Math.PI * 2) * 0.045;
+    body.position.y += float * S;
+
+    // ---------- camera: orbits the sculpture with the mouse (and drifts when idle)
+    const orbitW = ctaMode ? E.p2io(seg(cta, 0.82, 1)) : 1 - E.p2io(seg(hero, 0, 0.2));
+    const px = sceneState.pointer.inside ? sceneState.pointer.x : 0;
+    const py = sceneState.pointer.inside ? sceneState.pointer.y : 0;
+    const yawT = (MathUtils.degToRad(26) * px + MathUtils.degToRad(5) * Math.sin(time * 0.21)) * orbitW;
+    const pitchT = (MathUtils.degToRad(13) * py + MathUtils.degToRad(2.5) * Math.sin(time * 0.17)) * orbitW;
+    const cd = 1 - Math.exp(-3 * delta);
+    cam.current.yaw += (yawT - cam.current.yaw) * cd;
+    cam.current.pitch += (pitchT - cam.current.pitch) * cd;
+    orbitQ.setFromEuler(orbitE.set(cam.current.pitch, cam.current.yaw, 0));
+    w.copy(cam.current.basePos).sub(v).applyQuaternion(orbitQ);
+    camera.position.copy(v).add(w);
+    camera.quaternion.copy(orbitQ).multiply(cam.current.baseQ);
+    scene.environmentRotation.y = time * 0.06;
+
+    // ---------- studio: key light, floor and contact shadow follow the sculpture
+    const stageO = ctaMode ? 0.75 * E.p2io(seg(cta, 0.8, 1)) : clamp01(at / 900) * (1 - E.p2in(seg(hero, 0, 0.3)));
+    studio.stage.position.copy(v);
+    studio.stage.scale.setScalar(S);
+    studio.floorMat.opacity = stageO;
+    studio.blobMat.opacity = stageO * (1 - float * 4);
+    studio.blob.scale.setScalar(1 + float * 2.5);
+    studio.stage.visible = stageO > 0.01;
+    studio.key.castShadow = perf.current.level < 2;
 
     // ---------- shell segments
     let shellOpacity: number;
@@ -209,15 +326,14 @@ export function Rig({
       const asm = E.emph(seg(at, 600 + i * 120, 1500 + i * 120));
       const out = (m.userData.out as Vector3) ?? w.set(0, 0, 1);
       const off = partOut + 0.4 * (1 - asm);
-      const breathe = 1 + 0.015 * Math.sin((time / 7) * Math.PI * 2 + (i * Math.PI) / 2);
+      // one shared breath while closed (so the segments never open hairline seams), staggered once parted
+      const breathe = 1 + 0.015 * Math.sin((time / 7) * Math.PI * 2 + ((i * Math.PI) / 2) * Math.min(1, partOut * 4));
       m.position.set(out.x * off, out.y * off, out.z * off + shellZ);
       w.set(0, 1, 0).cross(out).normalize();
       m.quaternion.setFromAxisAngle(w, partAngle);
       m.scale.setScalar(breathe);
-      const mat = m.material as MeshPhysicalMaterial | ShaderMaterial;
       const o = shellOpacity * asm;
-      if ("uniforms" in mat && mat.uniforms.uOpacity) mat.uniforms.uOpacity.value = o;
-      else (mat as Material).opacity = o;
+      fade(m.material as Material, o);
       m.visible = o > 0.01;
     });
 
@@ -229,10 +345,10 @@ export function Rig({
       m.rotation.set(tilt.current.rx - tilt.current.x, tilt.current.ry - tilt.current.y + i * 0.0001, 0);
       const thin = ctaMode ? 1 : 1 - 0.6 * p3;
       m.scale.set(1, thin + (1 - thin) * 0.3, 1);
-      (m.material as Material).opacity = ribO;
+      fade(m.material as Material, ribO);
       m.visible = ribO > 0.01;
-      const map = (m.material as MeshPhysicalMaterial).map;
-      if (map) map.offset.x = (time * 0.02) % 1;
+      const map = (m.material as MeshPhysicalMaterial).emissiveMap;
+      if (map) map.offset.x = (time * 0.06) % 1;
     });
 
     // ---------- core, halo, light
@@ -257,7 +373,7 @@ export function Rig({
     parts.core.scale.setScalar(Math.max(coreScale, 0.0001));
     parts.core.visible = coreScale > 0.01;
     const coreMat = parts.core.material as ShaderMaterial;
-    if (coreMat.uniforms?.uIntensity) coreMat.uniforms.uIntensity.value = 0.62 + Math.min(lightI, 6) * 0.05;
+    if (coreMat.uniforms?.uIntensity) coreMat.uniforms.uIntensity.value = 0.95 + Math.min(lightI, 6) * 0.06;
     parts.halo.scale.setScalar(1.6 * haloScale);
     (parts.halo.material as SpriteMaterial).opacity = haloO * 0.85;
     light.intensity = lightI;
@@ -350,7 +466,7 @@ export function Rig({
       }
       o.position.copy(pos);
       o.scale.setScalar(Math.max(scale, 0.0001));
-      st.mats.forEach(({ m, base }) => (m.opacity = base * opacity));
+      st.mats.forEach(({ m, base }) => fade(m, base * opacity));
       o.visible = opacity > 0.01 && scale > 0.001;
     });
 

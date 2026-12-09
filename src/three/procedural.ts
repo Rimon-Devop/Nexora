@@ -1,17 +1,14 @@
 import {
   AdditiveBlending,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   Color,
-  EdgesGeometry,
+  CylinderGeometry,
   Float32BufferAttribute,
   Group,
-  LineBasicMaterial,
-  LineSegments,
+  IcosahedronGeometry,
   Mesh,
-  MeshStandardMaterial,
-  OctahedronGeometry,
+  Quaternion,
   Points,
   PointsMaterial,
   SphereGeometry,
@@ -22,10 +19,15 @@ import {
   type Material,
   type Object3D,
 } from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { ServiceKind } from "@/content/site";
 import {
+  chromeMaterial,
   fresnelMaterial,
   glassObjectMaterial,
+  glowMaterial,
+  gridTexture,
+  radialTexture,
   haloTexture,
   ribbonGradient,
   ribbonMaterial,
@@ -105,7 +107,9 @@ export function buildProceduralSculpture(): SculptureParts {
     root.add(mesh);
   }
 
-  // ---- Ribbons: three swept strips, w 0.12, morph wrapped → stretched (~1.2k tris)
+  smoothSeams(shell);
+
+  // ---- Ribbons: three swept bands, w 0.12, morph wrapped → stretched (~1.2k tris)
   const grad = track(ribbonGradient());
   const ribMat = track(ribbonMaterial(grad));
   const ribbons: Mesh[] = [];
@@ -119,7 +123,7 @@ export function buildProceduralSculpture(): SculptureParts {
     const mesh = new Mesh(track(g), ribMat);
     mesh.name = `Ribbon_${i}`;
     mesh.morphTargetInfluences = [0];
-    mesh.renderOrder = 1;
+    mesh.castShadow = true;
     ribbons.push(mesh);
     root.add(mesh);
   });
@@ -145,7 +149,12 @@ export function buildProceduralSculpture(): SculptureParts {
     motion: motionGem(track),
     ai: aiNodes(track),
   } satisfies Record<ServiceKind, Object3D>;
-  Object.values(objects).forEach((o) => root.add(o));
+  Object.values(objects).forEach((o) => {
+    o.traverse((m) => {
+      if ((m as Mesh).isMesh) m.castShadow = true;
+    });
+    root.add(o);
+  });
 
   // ---- Dust: 300 points in a 6×4×3 volume
   const dust = buildDust(track);
@@ -162,15 +171,41 @@ export function buildProceduralSculpture(): SculptureParts {
   };
 }
 
-/** Ribbon strip along a wobbling tilted loop; morph target "stretched" unwinds it outward. */
+/** Average normals of coincident vertices so the four shell segments read as one surface. */
+function smoothSeams(meshes: Mesh[]) {
+  const key = (x: number, y: number, z: number) => `${x.toFixed(4)},${y.toFixed(4)},${z.toFixed(4)}`;
+  const sum = new Map<string, Vector3>();
+  const each = (fn: (k: string, n: BufferAttribute, i: number) => void) =>
+    meshes.forEach((m) => {
+      const pos = m.geometry.attributes.position as BufferAttribute;
+      const n = m.geometry.attributes.normal as BufferAttribute;
+      for (let i = 0; i < pos.count; i++) fn(key(pos.getX(i), pos.getY(i), pos.getZ(i)), n, i);
+    });
+  each((k, n, i) => {
+    const v = sum.get(k) ?? sum.set(k, new Vector3()).get(k)!;
+    v.x += n.getX(i);
+    v.y += n.getY(i);
+    v.z += n.getZ(i);
+  });
+  each((k, n, i) => {
+    const v = sum.get(k)!.clone().normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  });
+}
+
+/**
+ * Ribbon: a swept band with a rounded (superellipse) cross-section, 0.13 wide
+ * and 0.024 thick, along a wobbling tilted loop. Morph target "stretched"
+ * unwinds it outward; morph normals keep the shading right while it moves.
+ */
 function ribbonGeometry(i: number, tilt: [number, number, number]) {
-  const N = 180;
-  const W = 0.12;
-  const wrapped: number[] = [];
-  const stretched: number[] = [];
-  const uv: number[] = [];
-  const index: number[] = [];
-  const rot = (v: Vector3) => v.applyAxisAngle(new Vector3(1, 0, 0), tilt[0]).applyAxisAngle(new Vector3(0, 1, 0), tilt[1]).applyAxisAngle(new Vector3(0, 0, 1), tilt[2]);
+  const N = 200;
+  const M = 10;
+  const W = 0.13;
+  const T = 0.024;
+  const q = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), tilt[0]);
+  q.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), tilt[1]));
+  q.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), tilt[2]));
   const point = (t: number, stretch: boolean) => {
     const R = stretch ? 1.08 : 0.6;
     const p = new Vector3(Math.cos(t) * R, 0.12 * Math.sin(2 * t + i), Math.sin(t) * R);
@@ -179,122 +214,133 @@ function ribbonGeometry(i: number, tilt: [number, number, number]) {
       p.y += (i - 1) * 0.35 + 0.25 * Math.sin(t * 3 + i);
       p.z *= 0.7;
     }
-    return rot(p);
+    return p.applyQuaternion(q);
   };
-  for (const stretch of [false, true]) {
-    const arr = stretch ? stretched : wrapped;
+  // cross-section profile (superellipse n = 4 → soft-edged slab)
+  const prof: [number, number][] = [];
+  for (let j = 0; j < M; j++) {
+    const a = (j / M) * Math.PI * 2;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    prof.push([Math.sign(c) * Math.abs(c) ** 0.5 * (W / 2), Math.sign(s) * Math.abs(s) ** 0.5 * (T / 2)]);
+  }
+  const build = (stretch: boolean) => {
+    const out: number[] = [];
+    const side = new Vector3();
+    const nrm = new Vector3();
     for (let k = 0; k <= N; k++) {
       const t = (k / N) * Math.PI * 2;
       const p = point(t, stretch);
       const tan = point(t + 0.01, stretch).sub(p).normalize();
-      const radial = p.clone().normalize();
-      const side = new Vector3().crossVectors(tan, radial).normalize().multiplyScalar(W / 2);
-      arr.push(p.x + side.x, p.y + side.y, p.z + side.z, p.x - side.x, p.y - side.y, p.z - side.z);
-      if (!stretch) uv.push(k / N, 0, k / N, 1);
+      side.crossVectors(tan, p.clone().normalize()).normalize();
+      nrm.crossVectors(side, tan).normalize();
+      for (const [px, py] of prof) {
+        out.push(p.x + side.x * px + nrm.x * py, p.y + side.y * px + nrm.y * py, p.z + side.z * px + nrm.z * py);
+      }
+    }
+    return out;
+  };
+  const uv: number[] = [];
+  for (let k = 0; k <= N; k++) for (let j = 0; j < M; j++) uv.push(k / N, j / M);
+  const index: number[] = [];
+  for (let k = 0; k < N; k++) {
+    for (let j = 0; j < M; j++) {
+      const a = k * M + j;
+      const b = k * M + ((j + 1) % M);
+      const c = a + M;
+      const d = b + M;
+      index.push(a, c, b, b, c, d);
     }
   }
-  for (let k = 0; k < N; k++) {
-    const a = k * 2;
-    index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-  }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(wrapped, 3));
+  const make = (pos: number[]) => {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+    g.setIndex(index);
+    g.computeVertexNormals();
+    return g;
+  };
+  const g = make(build(false));
+  const st = make(build(true));
   g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
-  g.setIndex(index);
-  g.morphAttributes.position = [new Float32BufferAttribute(stretched, 3)];
-  g.computeVertexNormals();
+  g.morphAttributes.position = [st.attributes.position];
+  g.morphAttributes.normal = [st.attributes.normal];
   return g;
 }
 
 type Track = <T extends { dispose: () => void }>(x: T) => T;
 
-const lineMat = (track: Track, color = "#B9A6FF", opacity = 0.9) =>
-  track(new LineBasicMaterial({ color: new Color(color), transparent: true, opacity }));
-
+/** Web: four bevelled glass slabs, each with a glowing grid inlay. */
 function webSlabs(track: Track) {
   const g = new Group();
   g.name = "Obj_web";
   const glass = track(glassObjectMaterial());
-  const slabGeo = track(new BoxGeometry(0.4, 0.022, 0.28));
-  const edges = track(new EdgesGeometry(slabGeo));
-  const grid = track(gridLines(0.4, 0.28, 5, 3));
+  const slabGeo = track(new RoundedBoxGeometry(0.42, 0.034, 0.3, 3, 0.012));
+  const inlayGeo = track(new RoundedBoxGeometry(0.36, 0.006, 0.24, 2, 0.002));
+  const grid = track(gridTexture());
+  const inlay = track(glowMaterial("#9F86FF", 1.4));
+  inlay.emissiveMap = grid;
   for (let i = 0; i < 4; i++) {
     const s = new Mesh(slabGeo, glass);
-    s.position.y = -0.12 + i * 0.08;
-    s.add(new LineSegments(edges, lineMat(track, "#F5F3FF", 0.55)));
-    const gl = new LineSegments(grid, lineMat(track, "#B9A6FF", 0.7));
-    gl.position.y = 0.012;
-    s.add(gl);
+    s.position.y = -0.135 + i * 0.09;
+    const ln = new Mesh(inlayGeo, inlay);
+    ln.position.y = 0.012;
+    s.add(ln);
     g.add(s);
   }
   g.rotation.set(0.35, -0.65, 0);
   return g;
 }
 
-function gridLines(w: number, d: number, nx: number, nz: number) {
-  const p: number[] = [];
-  for (let i = 1; i < nx; i++) {
-    const x = -w / 2 + (w * i) / nx;
-    p.push(x, 0, -d / 2, x, 0, d / 2);
-  }
-  for (let j = 1; j < nz; j++) {
-    const z = -d / 2 + (d * j) / nz;
-    p.push(-w / 2, 0, z, w / 2, 0, z);
-  }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(p, 3));
-  return g;
-}
-
+/** UI/UX: a glass device panel with lit interface modules set into it. */
 function uxFrame(track: Track) {
   const g = new Group();
   g.name = "Obj_ux";
-  const frameGeo = track(new BoxGeometry(0.5, 0.34, 0.02));
-  const frame = new Mesh(frameGeo, track(glassObjectMaterial("#F5F3FF")));
-  frame.add(new LineSegments(track(new EdgesGeometry(frameGeo)), lineMat(track, "#F5F3FF", 0.7)));
+  const frame = new Mesh(track(new RoundedBoxGeometry(0.52, 0.36, 0.035, 3, 0.03)), track(glassObjectMaterial("#EEE9FF")));
   g.add(frame);
+  const bezel = new Mesh(track(new RoundedBoxGeometry(0.54, 0.38, 0.02, 3, 0.03)), track(chromeMaterial("#CFC6F5", 0.18)));
+  bezel.position.z = -0.012;
+  g.add(bezel);
   const mod = (w: number, h: number, x: number, y: number, color: string, emissive: number) => {
-    const m = new Mesh(
-      track(new BoxGeometry(w, h, 0.012)),
-      track(new MeshStandardMaterial({ color: new Color(color), emissive: new Color(color), emissiveIntensity: emissive, transparent: true, opacity: 0.85, roughness: 0.3 })),
-    );
-    m.position.set(x, y, 0.02);
+    const m = new Mesh(track(new RoundedBoxGeometry(w, h, 0.012, 2, 0.006)), track(glowMaterial(color, emissive)));
+    m.position.set(x, y, 0.022);
     g.add(m);
   };
-  mod(0.44, 0.035, 0, 0.13, "#F5F3FF", 0.4); // nav
-  mod(0.09, 0.22, -0.17, -0.04, "#B9A6FF", 0.3); // sidebar
-  mod(0.3, 0.11, 0.06, 0.03, "#8765FF", 0.9); // hero module
-  mod(0.14, 0.08, -0.02, -0.1, "#F5F3FF", 0.25);
-  mod(0.14, 0.08, 0.14, -0.1, "#F5F3FF", 0.25);
+  mod(0.44, 0.035, 0, 0.13, "#F5F3FF", 0.9); // nav
+  mod(0.09, 0.22, -0.17, -0.04, "#B9A6FF", 0.7); // sidebar
+  mod(0.3, 0.11, 0.06, 0.03, "#8765FF", 2.2); // hero module
+  mod(0.14, 0.08, -0.02, -0.1, "#D9D2FF", 0.6);
+  mod(0.14, 0.08, 0.14, -0.1, "#D9D2FF", 0.6);
   g.rotation.set(-0.1, 0.35, 0.05);
   return g;
 }
 
+/** 3D & motion: a faceted crystal with dispersion inside a polished orbit ring. */
 function motionGem(track: Track) {
   const g = new Group();
   g.name = "Obj_motion";
-  const gem = new Mesh(
-    track(new OctahedronGeometry(0.16, 0)),
-    track(new MeshStandardMaterial({ color: new Color("#E6E0FF"), metalness: 1, roughness: 0.1, flatShading: true, envMapIntensity: 1.6 })),
-  );
-  gem.scale.set(1, 1.3, 1);
+  const gemMat = track(glassObjectMaterial("#F1ECFF"));
+  gemMat.dispersion = 6;
+  gemMat.thickness = 0.5;
+  gemMat.flatShading = true;
+  const gem = new Mesh(track(new IcosahedronGeometry(0.16, 0)), gemMat);
+  gem.scale.set(1, 1.35, 1);
   g.add(gem);
-  const ring = new Mesh(
-    track(new TorusGeometry(0.25, 0.01, 8, 72)),
-    track(new MeshStandardMaterial({ color: new Color("#F5F3FF"), emissive: new Color("#B9A6FF"), emissiveIntensity: 0.6, metalness: 0.2, roughness: 0.2 })),
-  );
+  const ring = new Mesh(track(new TorusGeometry(0.26, 0.016, 20, 96)), track(chromeMaterial("#E9E3FF", 0.06)));
   ring.rotation.set(Math.PI / 2.3, 0.2, -0.2);
   g.add(ring);
   return g;
 }
 
+/** AI: chrome nodes wired by glowing links around a lit core. */
 function aiNodes(track: Track) {
   const g = new Group();
   g.name = "Obj_ai";
-  const center = new Mesh(track(new SphereGeometry(0.05, 16, 12)), track(fresnelMaterial({ base: "#F5F3FF", rim: "#8765FF", power: 1.4 })));
+  const center = new Mesh(track(new SphereGeometry(0.06, 32, 20)), track(glowMaterial("#C9B8FF", 2.4)));
   g.add(center);
-  const nodeGeo = track(new SphereGeometry(0.022, 12, 8));
-  const nodeMat = track(glassObjectMaterial("#F5F3FF"));
+  const nodeGeo = track(new SphereGeometry(0.028, 24, 16));
+  const nodeMat = track(chromeMaterial("#F2EEFF", 0.05));
+  const linkGeo = track(new CylinderGeometry(0.0055, 0.0055, 1, 8, 1));
+  const linkMat = track(glowMaterial("#8765FF", 1.8));
   const pts: Vector3[] = [];
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
@@ -304,14 +350,20 @@ function aiNodes(track: Track) {
     n.position.copy(p);
     g.add(n);
   }
-  const seg: number[] = [];
+  const up = new Vector3(0, 1, 0);
+  const link = (a: Vector3, b: Vector3) => {
+    const d = b.clone().sub(a);
+    const m = new Mesh(linkGeo, linkMat);
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.scale.set(1, d.length(), 1);
+    m.quaternion.setFromUnitVectors(up, d.normalize());
+    g.add(m);
+  };
+  const o = new Vector3();
   pts.forEach((p, i) => {
-    const q = pts[(i + 1) % pts.length];
-    seg.push(0, 0, 0, p.x, p.y, p.z, p.x, p.y, p.z, q.x, q.y, q.z);
+    link(o, p);
+    link(p, pts[(i + 1) % pts.length]);
   });
-  const lg = new BufferGeometry();
-  lg.setAttribute("position", new Float32BufferAttribute(seg, 3));
-  g.add(new LineSegments(track(lg), lineMat(track, "#8765FF", 0.95)));
   return g;
 }
 
@@ -326,8 +378,9 @@ function buildDust(track: Track) {
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(p, 3));
   const m: Material = new PointsMaterial({
-    color: new Color("#B9A6FF"),
-    size: 0.018,
+    color: new Color("#C9B8FF"),
+    map: track(radialTexture([[0, "rgba(255,255,255,1)"], [0.35, "rgba(255,255,255,0.45)"], [1, "rgba(255,255,255,0)"]])),
+    size: 0.045,
     sizeAttenuation: true,
     transparent: true,
     opacity: 0,
