@@ -153,6 +153,7 @@ export function Rig({
   const skipAssembly = useRef(false);
   const tilt = useRef({ x: 0, y: 0, rx: 0, ry: 0 });
   const handoff = useRef(0);
+  const stageMix = useRef([0, 0, 0, 0]);
   const perf = useRef({ sum: 0, n: 0, level: 0, since: 0 });
   const anchor = useRef({ x: 0, y: 0, d: 400 });
 
@@ -444,24 +445,35 @@ export function Rig({
         }
         // phase 5: parked in the rail, bob 4 px / 4 s
         if (hero >= 1) pos.y += Math.sin((time / 4) * Math.PI * 2 + i) * ((4 * k) / S);
-        // phase 6: land on the services stage (web) and the row icons (others), 8% stagger
+        // phase 6: land, 8% stagger, then stay live: the active service is shown
+        // large on the stage, the others turn slowly in their row icons, and they
+        // swap places (with an arc) whenever the active service changes.
         if (land > 0) {
           const l = E.expo(seg(land, i * 0.08, 0.76 + i * 0.08));
-          const target = kind === "web" ? document.querySelector("[data-svc-stage]") : document.querySelector(`[data-svc-icon="${kind}"]`);
-          const r = target?.getBoundingClientRect();
-          if (r && r.width > 0) {
-            const tgt = local(r.left + r.width / 2, r.top + r.height / 2, new Vector3());
-            const tScale = sizeToScale(kind === "web" ? r.width * 0.62 : r.width * 0.78);
+          const mixT = i === sceneState.activeService ? 1 : 0;
+          stageMix.current[i] += (mixT - stageMix.current[i]) * (1 - Math.exp(-5 * delta));
+          const mix = E.p2io(stageMix.current[i]);
+          const stage = document.querySelector("[data-svc-stage]")?.getBoundingClientRect();
+          const icon = document.querySelector(`[data-svc-icon="${kind}"]`)?.getBoundingClientRect();
+          if (stage && icon && stage.width > 0 && icon.width > 0) {
+            const a = local(icon.left + icon.width / 2, icon.top + icon.height / 2, new Vector3());
+            const b = local(stage.left + stage.width / 2, stage.top + stage.height / 2, new Vector3());
+            const tgt = a.lerp(b, mix);
+            tgt.z += Math.sin(mix * Math.PI) * 0.8;
+            const tScale = sizeToScale(MathUtils.lerp(icon.width * 0.74, stage.width * 0.62, mix));
             const arc = Math.sin(l * Math.PI) * 0.4;
-            pos.set(MathUtils.lerp(pos.x, tgt.x, l) - arc, MathUtils.lerp(pos.y, tgt.y, l), pos.z);
+            pos.set(MathUtils.lerp(pos.x, tgt.x, l) - arc, MathUtils.lerp(pos.y, tgt.y, l), MathUtils.lerp(pos.z, tgt.z, l));
             scale = MathUtils.lerp(scale, tScale, l);
-            opacity = MathUtils.lerp(opacity, 1, l);
-            o.rotation.y *= 1 - l;
-            o.rotation.x *= 1 - l;
+            opacity = MathUtils.lerp(opacity, mix > 0.5 || l < 1 ? 1 : 0.85, l);
+            // showcase turn: slow spin, tipped toward the viewer, a little pointer parallax on the stage
+            const px = sceneState.pointer.inside ? sceneState.pointer.x : 0;
+            const py = sceneState.pointer.inside ? sceneState.pointer.y : 0;
+            o.rotation.y = MathUtils.lerp(o.rotation.y, time * (0.35 + 0.15 * (1 - mix)) + i + px * 0.6 * mix, l);
+            o.rotation.x = MathUtils.lerp(o.rotation.x, 0.28 + 0.08 * Math.sin(time * 0.7 + i) + py * 0.3 * mix, l);
+            pos.y += Math.sin(time * 0.9 + i) * 0.04 * mix * l;
           } else {
             opacity *= 1 - land;
           }
-          opacity *= 1 - handoff.current;
         }
       }
       o.position.copy(pos);
