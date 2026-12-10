@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { NeutralToneMapping, PCFShadowMap, SRGBColorSpace } from "three";
 import { gsap } from "@/lib/gsap";
@@ -8,6 +8,7 @@ import { SCULPTURE_MODEL_URL } from "@/lib/flags";
 import { sceneState } from "@/lib/sceneState";
 import { buildProceduralSculpture } from "./procedural";
 import { Rig } from "./Rig";
+import { createTunnel } from "./Tunnel";
 
 const GltfSculpture = lazy(() => import("./GltfSculpture"));
 
@@ -70,6 +71,7 @@ export default function SceneRoot({ onFail }: { onFail: () => void }) {
       style={{ position: "fixed" }}
     >
       <Driver />
+      <TunnelLayer />
       {SCULPTURE_MODEL_URL ? (
         <Suspense fallback={null}>
           <GltfSculpture url={SCULPTURE_MODEL_URL} noDegrade={noDegrade} onFail={onFail} />
@@ -85,6 +87,39 @@ function Procedural({ noDegrade, onFail }: { noDegrade: boolean; onFail: () => v
   const [parts] = useState(buildProceduralSculpture);
   useEffect(() => () => parts.dispose(), [parts]);
   return <Rig parts={parts} noDegrade={noDegrade} onFail={onFail} />;
+}
+
+const onScreen = (id: string) => {
+  const r = document.getElementById(id)?.getBoundingClientRect();
+  return !!r && r.bottom > 0 && r.top < innerHeight;
+};
+
+/**
+ * Approach tunnel: rendered offscreen into the section's on-screen rectangle,
+ * then shown by an opaque background quad drawn first in the main scene.
+ */
+function TunnelLayer() {
+  const scene = useThree((st) => st.scene);
+  const tunnel = useMemo(() => createTunnel(), []);
+  useEffect(() => {
+    scene.add(tunnel.backdrop);
+    return () => {
+      scene.remove(tunnel.backdrop);
+      tunnel.dispose();
+    };
+  }, [scene, tunnel]);
+  useFrame(({ gl, clock, size }) => {
+    const r = document.getElementById("approach")?.getBoundingClientRect();
+    const on = !!r && r.bottom > 0 && r.top < size.height && r.width > 0;
+    tunnel.backdrop.visible = on;
+    if (!on || !r) return;
+    const top = Math.max(0, r.top);
+    const bottom = Math.min(size.height, r.bottom);
+    const progress = Math.min(1, Math.max(0, (size.height - r.top) / (size.height + r.height)));
+    tunnel.update(clock.elapsedTime, progress, sceneState.pointer, r.width / r.height);
+    tunnel.render(gl, { x: r.left, y: r.top, w: r.width, h: r.height }, { x: r.left, y: top, w: r.width, h: bottom - top }, size.height);
+  });
+  return null;
 }
 
 /** Requests frames only while something on screen moves. */
@@ -103,7 +138,8 @@ function Driver() {
       const parked = hero >= 1 && land <= 0.001;
       const landing = land > 0.001 && land < 1;
       const landedSettling = land >= 1 && !("landed" in document.documentElement.dataset);
-      const active = assembling || heroVisible || parked || landing || landedSettling || cta > 0.001 || land >= 0.985 && land < 1;
+      const sections = onScreen("services") || onScreen("approach");
+      const active = assembling || heroVisible || parked || landing || landedSettling || sections || cta > 0.001 || (land >= 0.985 && land < 1);
       if (!active) return;
       frame++;
       if (parked && !assembling && frame % 2) return; // 30 fps while waiting in the rail

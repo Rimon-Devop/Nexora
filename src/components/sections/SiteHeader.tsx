@@ -13,7 +13,7 @@ import approachTunnel from "../../../public/images/approach-tunnel.webp";
 import heroSculpture from "../../../public/images/hero-sculpture.webp";
 
 const previews: Record<string, ReactNode> = {
-  "#work": <ProjectArt kind="orbit" chip={false} />,
+  "#work": <ProjectArt kind="orbit" chip={false} tilt="flat" />,
   "#services": (
     <div className="mx-auto h-full w-1/2">
       <ServiceArt kind="web" />

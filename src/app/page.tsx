@@ -1,3 +1,4 @@
+import { DepthField } from "@/components/motion/DepthField";
 import { MotionRoot } from "@/components/motion/MotionRoot";
 import { About } from "@/components/sections/About";
 import { Approach } from "@/components/sections/Approach";
@@ -30,6 +31,7 @@ export default function HomePage() {
         <SiteFooter />
       </div>
       <MotionRoot />
+      <DepthField />
     </>
   );
 }

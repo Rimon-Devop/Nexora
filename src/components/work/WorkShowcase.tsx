@@ -74,6 +74,7 @@ export function WorkShowcase() {
           href={`#case-${feature.kind}`}
           onClick={(e) => openCase(feature, e)}
           data-reveal
+          data-tilt="flat"
           className="group relative hidden aspect-[16/8] overflow-hidden rounded-feature border border-nx-media-edge bg-[#0B1026] md:block"
         >
           <div data-art className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.02]">
@@ -134,7 +135,7 @@ export function WorkShowcase() {
           </ol>
           <div ref={columnRef} className="relative max-w-[440px] flex-[1_1_360px]">
             <div ref={previewRef} className="will-change-transform">
-              <div className="relative aspect-[4/5] overflow-hidden rounded-preview border border-nx-media-edge bg-nx-bg">
+              <div data-tilt="card" className="relative aspect-[4/5] overflow-hidden rounded-preview border border-nx-media-edge bg-nx-bg">
                 {projects.map((p) => (
                   <div
                     key={p.kind}
@@ -235,7 +236,7 @@ function ProjectCard({
 }) {
   return (
     <a href={`#case-${project.kind}`} onClick={(e) => onOpen(project, e)} className="group block active:scale-[.98] transition-transform">
-      <div data-art className="overflow-hidden rounded-[22px] border border-nx-media-edge transition-colors duration-200 group-hover:border-nx-border md:rounded-preview">
+      <div data-art data-tilt="card" className="overflow-hidden rounded-[22px] border border-nx-media-edge transition-colors duration-200 group-hover:border-nx-border md:rounded-preview">
         <ProjectArt kind={project.kind} ratio={ratio} />
       </div>
       <p className="mx-1 mt-3 font-display text-[22px] font-medium tracking-[-0.02em]">{project.name}</p>
