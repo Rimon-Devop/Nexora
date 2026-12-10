@@ -32,36 +32,45 @@ export function ServiceArt({ kind, active = true, bare = false, className }: Pro
       style={{ position: "relative", width: "100%", aspectRatio: "1", opacity: on ? 1 : 0.5, ...ease }}
     >
       {!bare && (
-        <div
-          style={abs({
-            left: "50%",
-            top: "50%",
-            width: "80%",
-            height: "80%",
-            transform: "translate(-50%,-50%)",
-            borderRadius: "50%",
-            background: `radial-gradient(circle, rgba(135,101,255,${glowA}), rgba(10,10,15,0) 68%)`,
-          })}
-        />
+        <div data-z="" style={{ ["--z" as string]: -3, animation: "nxPulse 5.5s ease-in-out infinite" }}>
+          <div
+            style={abs({
+              left: "50%",
+              top: "50%",
+              width: "80%",
+              height: "80%",
+              transform: "translate(-50%,-50%)",
+              borderRadius: "50%",
+              background: `radial-gradient(circle, rgba(135,101,255,${glowA}), rgba(10,10,15,0) 68%)`,
+            })}
+          />
+        </div>
       )}
       {/* Ribbon fragment */}
-      <div
-        style={abs({
-          left: "8%",
-          top: "58%",
-          width: "84%",
-          height: "34%",
-          borderRadius: "50%",
-          border: "2px solid transparent",
-          borderBottomColor: `rgba(135,101,255,${ribA})`,
-          transform: "rotate(-14deg)",
-          filter: `drop-shadow(0 0 5px rgba(135,101,255,${ribA}))`,
-        })}
-      />
-      {kind === "web" && <WebSlabs on={on} />}
-      {kind === "ux" && <UxFrame on={on} />}
-      {kind === "motion" && <MotionGem on={on} />}
-      {kind === "ai" && <AiNodes on={on} />}
+      <div data-z="" style={{ ["--z" as string]: 4 }}>
+        <div
+          style={abs({
+            left: "8%",
+            top: "58%",
+            width: "84%",
+            height: "34%",
+            borderRadius: "50%",
+            border: "2px solid transparent",
+            borderBottomColor: `rgba(135,101,255,${ribA})`,
+            transform: "rotate(-14deg)",
+            filter: `drop-shadow(0 0 5px rgba(135,101,255,${ribA}))`,
+          })}
+        />
+      </div>
+      {/* The object floats above, bobbing, on its own depth layer */}
+      <div data-z="" style={{ ["--z" as string]: 12 }}>
+        <div style={{ position: "absolute", inset: 0, animation: bare ? undefined : "nxBob 6s ease-in-out infinite" }}>
+          {kind === "web" && <WebSlabs on={on} />}
+          {kind === "ux" && <UxFrame on={on} />}
+          {kind === "motion" && <MotionGem on={on} />}
+          {kind === "ai" && <AiNodes on={on} />}
+        </div>
+      </div>
     </div>
   );
 }
@@ -176,6 +185,8 @@ function MotionGem({ on }: { on: boolean }) {
           clipPath: "polygon(50% 0, 100% 36%, 84% 100%, 16% 100%, 0 36%)",
           background:
             "linear-gradient(140deg, #FFFFFF 0%, #B9B3D4 16%, #2A2840 40%, #E6E0FF 58%, #4B3F8F 78%, #B9A6FF 100%)",
+          backgroundSize: "220% 220%",
+          animation: "nxFacet 7s ease-in-out infinite alternate",
           transform: polyT,
         })}
       />
@@ -200,6 +211,7 @@ function MotionGem({ on }: { on: boolean }) {
           background: "#fff",
           boxShadow: `0 0 14px 4px rgba(255,255,255,${flashA})`,
           opacity: flashA,
+          animation: on ? "nxPulse 2.4s ease-in-out infinite" : undefined,
         })}
       />
     </>
@@ -228,7 +240,7 @@ function AiNodes({ on }: { on: boolean }) {
           <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r} />
         ))}
       </g>
-      <circle cx={50} cy={50} r={9} fill="rgba(135,101,255,.35)" />
+      <circle cx={50} cy={50} r={9} fill="rgba(135,101,255,.35)" style={{ transformOrigin: "50px 50px", animation: "nxPulse 2.6s ease-in-out infinite" }} />
       <circle cx={50} cy={50} r={6} fill="#B9A6FF" />
       <circle cx={50} cy={50} r={3} fill="#F5F3FF" />
     </svg>

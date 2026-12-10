@@ -389,8 +389,15 @@ html[data-scene="live"] [data-hero-still],
 html[data-scene="live"] [data-cta-still] {
   opacity: 0;
 }
-html[data-scene="live"]:not([data-landed]) [data-svc-art] {
+/* Services and Approach are drawn by the canvas: the live service objects sit
+   behind the stage and icons, the tunnel behind the Approach section. */
+html[data-scene="live"] [data-svc-art],
+html[data-scene="live"] [data-tunnel] {
   opacity: 0;
+}
+html[data-scene="live"] [data-svc-card],
+html[data-scene="live"] [data-svc-icon] {
+  background: transparent !important;
 }
 
 .nx-canvas {
@@ -467,6 +474,111 @@ html[data-motion="on"] [data-reveal]:not([data-revealed]) {
   }
   .nx-step[data-state="upcoming"] {
     opacity: 0.55;
+  }
+}
+
+/* ---- Depth: perspective tilt, layer parallax and glare (DepthField writes --rx/--ry/--gx/--gy) */
+[data-tilt] {
+  --rx: 0;
+  --ry: 0;
+}
+[data-tilt="card"] {
+  transform: perspective(1000px) rotateX(calc(var(--rx) * 1deg)) rotateY(calc(var(--ry) * 1deg));
+  box-shadow:
+    calc(var(--ry) * -1.4px) calc(24px + var(--rx) * 1.4px) 50px -14px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(245, 243, 255, 0.04);
+  will-change: transform;
+}
+[data-z] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(calc(var(--ry, 0) * var(--z) * -0.5px), calc(var(--rx, 0) * var(--z) * 0.5px), 0);
+}
+[data-z][data-bleed] {
+  inset: -9%;
+}
+.nx-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at var(--gx, 30%) var(--gy, 20%), rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 40%);
+  mix-blend-mode: soft-light;
+}
+.nx-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.nx-sheen::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  width: 28%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0));
+  animation: nxSweep 6.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes nxSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes nxBob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3.5%, 0);
+  }
+}
+@keyframes nxPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+@keyframes nxDash {
+  from {
+    stroke-dashoffset: 140;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes nxBar {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.62);
+  }
+}
+@keyframes nxFacet {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 100%;
+  }
+}
+@keyframes nxSweep {
+  from {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  60%,
+  to {
+    transform: translateX(480%) skewX(-18deg);
   }
 }
 

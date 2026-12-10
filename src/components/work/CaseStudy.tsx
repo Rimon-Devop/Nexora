@@ -121,7 +121,7 @@ export function CaseStudy({ state, onClose }: { state: CaseState | null; onClose
           </div>
         </div>
         <div className="lg:col-span-6">
-          <div ref={artRef} className="overflow-hidden rounded-feature border border-nx-media-edge lg:ml-auto lg:max-w-[min(100%,calc((100vh-160px)*0.8))]">
+          <div ref={artRef} data-tilt="card" className="overflow-hidden rounded-feature border border-nx-media-edge lg:ml-auto lg:max-w-[min(100%,calc((100vh-160px)*0.8))]">
             <ProjectArt kind={p.kind} ratio="4/5" />
           </div>
         </div>

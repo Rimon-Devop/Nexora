@@ -56,10 +56,11 @@ export function ServicesShowcase() {
       <div className="hidden flex-wrap items-start gap-14 md:flex">
         <div
           data-reveal
+          data-svc-card
           className="relative box-border w-full max-w-[540px] flex-[1_1_420px] rounded-feature border border-nx-hairline p-6 lg:sticky lg:top-24"
           style={{ background: "radial-gradient(70% 70% at 50% 45%, #16152A, #0A0A0F 75%)" }}
         >
-          <div data-svc-stage className="relative aspect-square">
+          <div data-svc-stage data-tilt="flat" className="relative aspect-square">
             <div data-svc-art className="absolute inset-0">
               {services.map((s, i) => (
                 <div
@@ -139,6 +140,13 @@ export function ServicesShowcase() {
               </span>
             </summary>
             <p className="mb-5 ml-14 text-[15px] text-nx-text-3">{s.text}</p>
+            <div
+              data-tilt="card"
+              className="mb-6 ml-14 max-w-[300px] overflow-hidden rounded-[22px] border border-nx-hairline"
+              style={{ background: "radial-gradient(70% 70% at 50% 45%, #16152A, #0A0A0F 75%)" }}
+            >
+              <ServiceArt kind={s.kind} active />
+            </div>
           </details>
         ))}
       </div>
